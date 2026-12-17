@@ -1,0 +1,13 @@
+[Unit]
+Description=VAN DJ local audio and camera agent
+PartOf=van-panel.service
+After=vasily-speaker-bridge.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/van-panel
+ExecStart=/opt/vasily/venv/bin/python -I -B %h/van-panel/panel.py agent
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+UMask=0077

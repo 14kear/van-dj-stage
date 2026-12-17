@@ -1,0 +1,16 @@
+[Unit]
+Description=VAN DJ offline panel on Unitree-AP
+Wants=vasily-speaker-bridge.service van-panel-agent.service
+After=vasily-speaker-bridge.service van-panel-agent.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/van-panel
+ExecStart=/opt/vasily/venv/bin/python -I -B %h/van-panel/panel.py
+Restart=always
+RestartSec=4
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target
