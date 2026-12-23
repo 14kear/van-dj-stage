@@ -43,6 +43,7 @@ class VoiceVanConfig:
     sa_key_file: str
     model: str = "gemini-3.8-flash-tts"
     proxy: str = ""
+    output_gain: float = 1.0
 
     @property
     def configured(self) -> bool:
@@ -73,6 +74,18 @@ def _resample_pcm16(pcm: bytes, source_rate: int, target_rate: int = TARGET_RATE
         return pcm
     samples = np.frombuffer(pcm, "<i2").astype(np.float32) / 32768.0
     return to_pcm16(resample(samples, source_rate, target_rate))
+
+
+def _boost_output_pcm16(pcm: bytes, gain: float) -> bytes:
+    """Boost quiet VoiceVan TTS output with smooth soft limiting so it plays loud without clipping."""
+    if not pcm or gain == 1.0:
+        return pcm
+    even = len(pcm) & ~1
+    if even < 2:
+        return pcm
+    x = np.frombuffer(pcm[:even], dtype="<i2").astype(np.float32) * (gain / 32768.0)
+    y = np.where(np.abs(x) <= 0.8, x, np.sign(x) * (0.8 + 0.18 * np.tanh((np.abs(x) - 0.8) / 0.18)))
+    return np.clip(np.round(y * 32767.0), -32768, 32767).astype("<i2").tobytes()
 
 
 def decode_audio_chunk(raw: bytes, mime_type: str = "") -> bytes:
@@ -282,7 +295,7 @@ class VoiceVanClient:
                                     pcm = pcm[:-1]
                                 if pcm:
                                     got_audio = True
-                                    yield pcm
+                                    yield _boost_output_pcm16(pcm, self.config.output_gain)
             except httpx.HTTPError as error:
                 raise VoiceVanError(f"нет связи с VoiceVan TTS: {type(error).__name__}") from None
             if not got_audio:

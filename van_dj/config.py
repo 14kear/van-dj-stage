@@ -93,6 +93,7 @@ class Settings:
     voicevan_sa_key_file: str = ""
     voicevan_tts_model: str = "gemini-3.8-flash-tts"
     voicevan_proxy: str = ""
+    voicevan_gain: float = 3.2
 
     @property
     def voicevan_configured(self) -> bool:
@@ -116,6 +117,7 @@ class Settings:
             sa_key_file=self.voicevan_sa_key_file,
             model=self.voicevan_tts_model,
             proxy=self.voicevan_proxy,
+            output_gain=self.voicevan_gain,
         )
 
     @property
@@ -225,4 +227,5 @@ def load_settings(env_file: Path | None = None, environ: dict[str, str] | None =
         voicevan_sa_key_file=opt_path("VOICEVAN_SA_KEY_FILE", "TTS_SA_KEY_FILE"),
         voicevan_tts_model=get("VOICEVAN_TTS_MODEL", "gemini-3.8-flash-tts"),
         voicevan_proxy=get("VOICEVAN_PROXY", ""),
+        voicevan_gain=max(0.5, min(6.0, float(get("VOICEVAN_GAIN", "3.2")))),
     )
